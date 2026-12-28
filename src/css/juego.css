@@ -1,0 +1,439 @@
+/* ============================================================
+   juego.css — EL ASPECTO DEL PARES O NONES
+   ------------------------------------------------------------
+   Solo los estilos de este juego, usando las variables de
+   tema de base.css (--principal, --tarjeta, --texto…) para
+   que cambie de tema junto con el menú.
+
+   No hay tablero: hay dos manos enfrentadas (los dedos se
+   ven como número y como puntos), el marcador y los botones
+   de canto y dedos. En vertical va todo en columna; en
+   horizontal el marcador y el mensaje se ponen junto a las
+   manos, para que nada se corte.
+   ============================================================ */
+
+/* --- Marcador: dos cajitas (tú y rival; nunca hay empate) --- */
+.marcador {
+  display: flex;
+  gap: 10px;
+  width: min(92vw, 420px);
+}
+
+.marcador-caja {
+  flex: 1;
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  padding: 8px 4px;
+  text-align: center;
+}
+
+.marcador-nombre {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--texto-suave);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.marcador-numero {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.canto {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--principal);
+  text-align: center;
+  min-height: 1.3em;
+}
+
+.mensaje {
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  min-height: 2.8em; /* que nada salte al cambiar el texto */
+  text-align: center;
+  width: min(92vw, 420px);
+}
+
+/* --- Las dos manos enfrentadas --- */
+.zona-juego {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.enfrentamiento {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mano-caja {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 20px;
+  width: min(38vw, 170px);
+  padding: 12px 8px 10px;
+  text-align: center;
+}
+
+.dedos-numero {
+  display: block;
+  font-size: clamp(2.6rem, 14vw, 4rem);
+  font-weight: 800;
+  line-height: 1.15;
+  min-height: 1.15em;
+}
+
+.dedos-puntos {
+  display: block;
+  font-size: 1.1rem;
+  letter-spacing: 4px;
+  color: var(--principal);
+  min-height: 1.4em;
+}
+
+.mano-nombre {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.contra {
+  font-weight: 800;
+  color: var(--texto-suave);
+}
+
+/* La mano ganadora de la ronda, bien señalada */
+.mano-caja.ganadora {
+  background: var(--principal);
+  border-color: transparent;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.mano-caja.ganadora .mano-nombre,
+.mano-caja.ganadora .dedos-puntos {
+  color: var(--principal-texto);
+}
+
+/* La animación breve: los puños se agitan arriba y abajo,
+   como cuando se cuenta «¡pares o nones!». */
+@keyframes sacudir {
+  0%, 100% { transform: translateY(0); }
+  25% { transform: translateY(-14px); }
+  50% { transform: translateY(0); }
+  75% { transform: translateY(-14px); }
+}
+
+.mano-caja.sacudiendo {
+  animation: sacudir 0.45s ease-in-out 2;
+}
+
+/* Si el teléfono pide menos movimiento, sin animación. */
+@media (prefers-reduced-motion: reduce) {
+  .mano-caja.sacudiendo {
+    animation: none;
+  }
+}
+
+/* --- Botones de canto y de dedos --- */
+.zona-eleccion {
+  width: min(92vw, 420px);
+}
+
+.etiqueta-eleccion {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.fila-botones {
+  display: flex;
+  gap: 10px;
+}
+
+.boton-eleccion {
+  flex: 1;
+  min-height: 64px;
+  padding: 8px 4px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--boton-texto);
+  background: var(--boton);
+  border: 2px solid var(--borde);
+  border-radius: 16px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.boton-eleccion:active {
+  transform: scale(0.96);
+}
+
+/* Lo elegido se ve claramente antes de confirmar */
+.boton-eleccion.seleccionado {
+  background: var(--principal);
+  color: var(--principal-texto);
+  border-color: transparent;
+}
+
+.boton-dedos {
+  font-size: 1.5rem;
+}
+
+.boton-eleccion small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+#btnConfirmar,
+#btnSiguienteRonda,
+#btnOtraPartida {
+  width: min(92vw, 420px);
+}
+
+#btnConfirmar:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* --- Horizontal (teléfono tumbado) ---
+   Marcador y mensaje a un lado, manos y botones al otro:
+   en horizontal el alto es poco y así todo cabe. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #tablero {
+    flex-direction: row;
+    gap: 20px;
+  }
+
+  .panel-lateral {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    max-width: 300px;
+  }
+
+  .marcador,
+  .mensaje {
+    width: min(42vw, 300px);
+  }
+
+  .mensaje {
+    min-height: 0;
+    font-size: 1rem;
+  }
+
+  .zona-juego {
+    gap: 6px;
+  }
+
+  .eleccion-nombre {
+    font-size: 0.78rem;
+  }
+
+  .etiqueta-eleccion {
+    font-size: 0.85rem;
+    margin-bottom: 2px;
+  }
+
+  .mano-caja {
+    width: min(22vw, 150px);
+    padding: 4px 6px 2px;
+  }
+
+  .dedos-numero {
+    font-size: clamp(1.7rem, 10dvh, 2.8rem);
+  }
+
+  .dedos-puntos {
+    font-size: 0.8rem;
+  }
+
+  .zona-eleccion {
+    width: min(52vw, 420px);
+  }
+
+  .boton-eleccion {
+    min-height: 46px;
+  }
+
+  #btnConfirmar,
+  #btnSiguienteRonda,
+  #btnOtraPartida {
+    width: min(52vw, 420px);
+    min-height: 44px;
+  }
+}
+
+/* En vertical el panel lateral no estorba: sus piezas se
+   apilan como parte de la columna normal. */
+@media (orientation: portrait), (min-height: 501px) {
+  .panel-lateral {
+    display: contents;
+  }
+
+  /* En vertical: marcador, canto, mensaje, manos y botones */
+  .marcador { order: 1; }
+  .canto { order: 2; }
+  .mensaje { order: 3; }
+  .zona-juego { order: 4; }
+  #btnSiguienteRonda { order: 5; }
+  #btnOtraPartida { order: 6; }
+}
+
+/* Símbolo del resultado en la esquina de la mano (✓ / ✕ / = /
+   🔒): lo pinta juego.js siempre, y se ve con la ayuda para
+   daltonismo. En una esquina, para no mover el diseño. */
+.mano-caja {
+  position: relative;
+}
+
+.marca-resultado {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1;
+  visibility: hidden;
+}
+
+[data-daltonismo="si"] .marca-resultado {
+  visibility: visible;
+}
+
+.mano-caja.ganadora .marca-resultado {
+  color: var(--principal-texto);
+}
+
+/* La elección de cada jugador en palabras, bajo su nombre:
+   se ve siempre, no solo con la ayuda para daltonismo. */
+.eleccion-nombre {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  min-height: 1.25em;
+  line-height: 1.25;
+}
+
+.mano-caja.ganadora .eleccion-nombre {
+  color: var(--principal-texto);
+}
+
+/* --- Ayuda para daltonismo ---
+   Nada se distingue solo por color: la mano ganadora lleva
+   ✓ y borde grueso continuo, la perdedora ✕ y borde
+   discontinuo, la elección secreta ya hecha 🔒 y borde
+   doble, y las cajitas del marcador se distinguen por el
+   borde, con marco y ✓ para quien va ganando. */
+[data-daltonismo="si"] .mano-caja.ganadora {
+  border: 4px solid var(--texto);
+  outline: 3px solid var(--texto);
+  outline-offset: -10px;
+}
+
+[data-daltonismo="si"] .mano-caja.perdedora {
+  border: 4px dashed var(--texto);
+}
+
+[data-daltonismo="si"] .mano-caja.eligio-secreto {
+  border: 5px double var(--principal);
+}
+
+.marcador-caja {
+  position: relative;
+}
+
+[data-daltonismo="si"] #marcadorCajaUno {
+  border: 3px solid var(--principal);
+}
+
+[data-daltonismo="si"] #marcadorCajaDos {
+  border: 3px dashed #f59e0b;
+}
+
+[data-daltonismo="si"] .marcador-caja.va-ganando {
+  outline: 3px solid var(--texto);
+  outline-offset: -8px;
+}
+
+[data-daltonismo="si"] .marcador-caja.va-ganando .marcador-numero::after {
+  content: " ✓";
+}
+
+/* Quien canta esta ronda: 🎤 en su cajita del marcador y
+   borde grueso en su mano (el 🎤 también va en el texto) */
+[data-daltonismo="si"] .marcador-caja.cantante::before {
+  content: "🎤";
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  font-size: 0.85rem;
+}
+
+[data-daltonismo="si"] .mano-caja.cantante {
+  box-shadow: inset 0 0 0 3px var(--principal);
+}
+
+/* Lo elegido antes de confirmar: ✓ además del color */
+.boton-eleccion {
+  position: relative;
+}
+
+[data-daltonismo="si"] .boton-eleccion.seleccionado {
+  border: 4px solid var(--texto);
+}
+
+[data-daltonismo="si"] .boton-eleccion.seleccionado::after {
+  content: "✓";
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+/* Dedos pares con borde continuo e impares discontinuo */
+[data-daltonismo="si"] #btnDedos0,
+[data-daltonismo="si"] #btnDedos2,
+[data-daltonismo="si"] #btnDedos4 {
+  border-style: solid;
+  border-width: 3px;
+}
+
+[data-daltonismo="si"] #btnDedos1,
+[data-daltonismo="si"] #btnDedos3,
+[data-daltonismo="si"] #btnDedos5 {
+  border-style: dashed;
+  border-width: 3px;
+}
+
+/* Y el canto: pares continuo, nones discontinuo */
+[data-daltonismo="si"] #btnPares {
+  border-style: solid;
+  border-width: 3px;
+}
+
+[data-daltonismo="si"] #btnNones {
+  border-style: dashed;
+  border-width: 3px;
+}
