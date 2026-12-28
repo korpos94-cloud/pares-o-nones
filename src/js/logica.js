@@ -21,17 +21,25 @@
    HISTORIAL de paridades anteriores, nunca los dedos de
    esta ronda: no puede verlos, igual que en la vida real
    los dos sacáis la mano a la vez.
+
+   Los números de las reglas (dedos mínimo y máximo, cuánto
+   usa la máquina su memoria en cada nivel) viven como
+   configuración en config.js (reglas.…); aquí se leen de
+   ahí, con los valores de siempre como respaldo si la
+   configuración no estuviera.
    ============================================================ */
 
 (function (global) {
   'use strict';
 
+  var reglas = (global.CONFIG_JUEGO && global.CONFIG_JUEGO.reglas) || {};
+
   // Los dedos van de 0 (puño cerrado) a 5. Con 0 incluido
   // hay tres pares (0, 2, 4) y tres impares (1, 3, 5): par
   // e impar quedan equilibrados. Sin el 0, el impar tendría
   // ventaja (1, 3, 5 contra 2, 4).
-  var DEDOS_MIN = 0;
-  var DEDOS_MAX = 5;
+  var DEDOS_MIN = typeof reglas.dedosMin === 'number' ? reglas.dedosMin : 0;
+  var DEDOS_MAX = typeof reglas.dedosMax === 'number' ? reglas.dedosMax : 5;
 
   function esDedosValido(dedos) {
     return Number.isInteger(dedos) && dedos >= DEDOS_MIN && dedos <= DEDOS_MAX;
@@ -91,17 +99,22 @@
   // Unos dedos al azar con la paridad pedida: entre los
   // tres pares (0, 2, 4) o los tres impares (1, 3, 5).
   function dedosConParidad(paridadPedida, azar) {
-    var opciones = paridadPedida === 0 ? [0, 2, 4] : [1, 3, 5];
+    var opciones = [];
+    for (var d = DEDOS_MIN; d <= DEDOS_MAX; d++) {
+      if (paridad(d) === paridadPedida) opciones.push(d);
+    }
     return opciones[Math.floor(azar() * opciones.length)];
   }
 
-  // Cada cuánto usa la máquina su memoria según el nivel.
-  // El resto de las veces elige al azar, para que no sea
-  // imposible ganarle ni se vuelva previsible ella misma.
+  // Cada cuánto usa la máquina su memoria según el nivel
+  // (de config.js). El resto de las veces elige al azar,
+  // para que no sea imposible ganarle ni se vuelva
+  // previsible ella misma.
+  var memoriaConfig = reglas.memoriaMaquina || {};
   var PROB_USAR_MEMORIA = {
-    facil: 0,      // azar puro: no recuerda nada
-    medio: 0.4,    // usa la memoria 4 de cada 10 veces
-    dificil: 0.75  // la usa 3 de cada 4 veces
+    facil: typeof memoriaConfig.facil === 'number' ? memoriaConfig.facil : 0,
+    medio: typeof memoriaConfig.medio === 'number' ? memoriaConfig.medio : 0.4,
+    dificil: typeof memoriaConfig.dificil === 'number' ? memoriaConfig.dificil : 0.75
   };
 
   /* ----------------------------------------------------------

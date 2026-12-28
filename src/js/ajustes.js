@@ -12,9 +12,9 @@
 
    Otra regla de tus juegos: los ajustes de REGLAS (los que
    cambian la partida, como la dificultad) se bloquean
-   mientras hay partida en curso. El sonido, el tema y la
-   ayuda para daltonismo se pueden cambiar en cualquier
-   momento, también en mitad de partida.
+   mientras hay partida en curso. El idioma, el sonido, el
+   tema y la ayuda para daltonismo se pueden cambiar en
+   cualquier momento, también en mitad de partida.
 
    Novedad de los minijuegos respecto a la base común: un
    ajuste de regla más, metaPuntos (a cuántos puntos se gana
@@ -26,26 +26,49 @@
 (function () {
   'use strict';
 
+  // Las reglas del juego viven como configuración en
+  // config.js: de ahí salen qué ajustes se bloquean en
+  // partida y las metas de puntos válidas.
+  var reglasConfig = window.CONFIG_JUEGO && window.CONFIG_JUEGO.reglas;
+
   // Valores de fábrica: los que se usan la primera vez.
+  // El idioma es la excepción: la primera vez, sin nada
+  // guardado, se detecta el idioma del teléfono (ver cargar).
   var POR_DEFECTO = {
+    idioma: 'es',         // 'es' | 'en' | 'fr' | 'ro' | 'pt' | 'it'
     tema: 'clasico',      // 'clasico' | 'oscuro' | 'claro'
     sonido: true,         // sonidos sí / no
     daltonismo: false,    // ayuda para daltonismo: símbolos además de color
     volumen: 0.7,         // de 0 a 1
     dificultad: 'medio',  // 'facil' | 'medio' | 'dificil'  (es una REGLA)
-    metaPuntos: 5         // 3 | 5 | 10  (es una REGLA)
+    metaPuntos: (reglasConfig && reglasConfig.metaPorDefecto) || 5
+                          // 3 | 5 | 10  (es una REGLA)
   };
 
   // Ajustes que son reglas del juego: bloqueados en partida.
-  var REGLAS = ['dificultad', 'metaPuntos'];
+  // La lista la define cada juego en config.js
+  // (reglas.clavesBloqueadas).
+  var REGLAS = (reglasConfig &&
+    Array.isArray(reglasConfig.clavesBloqueadas) &&
+    reglasConfig.clavesBloqueadas.length)
+    ? reglasConfig.clavesBloqueadas.slice()
+    : ['dificultad', 'metaPuntos'];
 
   // Valores válidos de cada ajuste de lista. Si llega algo
   // raro (un dato viejo o corrupto), se ignora y se usa el
   // de fábrica, en vez de romper el juego.
   var VALIDOS = {
+    // El idioma solo puede ser uno de los seis previstos.
+    idioma: window.Idiomas
+      ? window.Idiomas.CODIGOS.slice()
+      : ['es', 'en', 'fr', 'ro', 'pt', 'it'],
     tema: ['clasico', 'oscuro', 'claro'],
     dificultad: ['facil', 'medio', 'dificil'],
-    metaPuntos: [3, 5, 10]
+    metaPuntos: (reglasConfig &&
+      Array.isArray(reglasConfig.metasPuntos) &&
+      reglasConfig.metasPuntos.length)
+      ? reglasConfig.metasPuntos.slice()
+      : [3, 5, 10]
   };
 
   var actuales = Object.assign({}, POR_DEFECTO);
@@ -71,6 +94,7 @@
 
   // Lee los ajustes guardados. Se llama una vez al arrancar.
   function cargar() {
+    var idiomaGuardado = false;
     try {
       var texto = window.localStorage.getItem(claveGuardado());
       if (texto) {
@@ -78,12 +102,19 @@
         Object.keys(POR_DEFECTO).forEach(function (clave) {
           if (esValido(clave, guardados[clave])) {
             actuales[clave] = guardados[clave];
+            if (clave === 'idioma') idiomaGuardado = true;
           }
         });
       }
     } catch (e) {
       // Si el guardado falla (modo privado, etc.), el juego
       // sigue con los valores de fábrica. Nunca se rompe.
+    }
+    // Primera vez (o guardado viejo sin idioma): se detecta
+    // el idioma del teléfono. En cuanto el jugador elige un
+    // idioma en Ajustes, queda guardado y manda lo guardado.
+    if (!idiomaGuardado && window.Idiomas) {
+      actuales.idioma = window.Idiomas.detectar();
     }
     return obtener();
   }
@@ -104,6 +135,8 @@
   // { ok: false, motivo: '...' } si no se puede:
   //  - valor no válido, o
   //  - es una regla y hay partida en curso.
+  // El idioma no es una regla: se puede cambiar también en
+  // partida, y queda guardado como los demás ajustes.
   function cambiar(clave, valor, partidaEnCurso) {
     if (!esValido(clave, valor)) {
       return { ok: false, motivo: 'valor-no-valido' };

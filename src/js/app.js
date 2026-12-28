@@ -2,17 +2,24 @@
    app.js — EL QUE LO CONECTA TODO
    ------------------------------------------------------------
    Al abrir el juego, este archivo:
-     1. pone el título y los textos de config.js,
-     2. carga los ajustes guardados y aplica el tema,
+     1. carga los ajustes guardados (la primera vez detecta
+        el idioma del teléfono) y aplica idioma y tema,
+     2. pone todos los textos desde src/idiomas/,
      3. conecta los botones del menú, ajustes y cómo se juega,
      4. arranca y para las partidas hablando con juego.js,
      5. registra el service worker (jugar sin conexión).
 
-   Es el app.js de la base común con dos retoques de los
-   minijuegos: el ajuste nuevo metaPuntos (puntos para ganar
-   la partida) y el cartel de fin una sola vez POR PARTIDA
-   (una partida es una serie de rondas hasta llegar a la
-   meta; entre partida y partida las reglas se desbloquean).
+   Al cambiar el idioma en Ajustes se repinta todo al
+   momento —menú, ajustes, cómo se juega y la partida si
+   está en curso, sin perder su estado ni revelar la
+   elección secreta—, también en mitad de una partida.
+
+   Es el app.js de la base común con los retoques de los
+   minijuegos: el ajuste metaPuntos (puntos para ganar la
+   partida), la ayuda para daltonismo y el cartel de fin
+   una sola vez POR PARTIDA (una partida es una serie de
+   rondas hasta llegar a la meta; entre partida y partida
+   las reglas se desbloquean).
 
    Accesibilidad (patrón de tus juegos, como el tres en
    raya): la ayuda para daltonismo se guarda en Ajustes y se
@@ -31,6 +38,7 @@
   var partidasTerminadas = 0;
 
   function $(id) { return document.getElementById(id); }
+  function t(clave, parametros) { return window.Idiomas.t(clave, parametros); }
 
   // --- Tema visual: se aplica poniendo data-tema en <html>;
   // los colores de cada tema están en base.css como variables.
@@ -48,10 +56,57 @@
       'data-daltonismo', activa ? 'si' : 'no');
   }
 
+  // Los números de las reglas (config.js), para enseñarlos
+  // en «Cómo se juega»: si cambian las reglas, las frases se
+  // actualizan solas.
+  function numerosReglas() {
+    var reglas = window.CONFIG_JUEGO && window.CONFIG_JUEGO.reglas;
+    return {
+      dedosMin: reglas ? reglas.dedosMin : 0,
+      dedosMax: reglas ? reglas.dedosMax : 5,
+      metaPorDefecto: reglas ? reglas.metaPorDefecto : 5
+    };
+  }
+
+  // --- Todos los textos, desde el idioma elegido ---
+  function pintarTextos() {
+    document.title = t('juego.titulo');
+    $('metaDescripcion').setAttribute('content', t('juego.descripcion'));
+    $('metaTituloApp').setAttribute('content', t('juego.titulo'));
+
+    // Menú, ajustes, botones, opciones de los desplegables…
+    // todo lo que lleva data-i18n en index.html.
+    window.Idiomas.aplicar(document);
+
+    // «Cómo se juega»: una frase por línea, del archivo de
+    // idioma (comoSeJuega.linea1, linea2…). Se para en la
+    // primera que no exista, así cada juego pone las suyas.
+    var lista = $('listaComoSeJuega');
+    while (lista.firstChild) lista.removeChild(lista.firstChild);
+    for (var i = 1; i <= 50; i++) {
+      var clave = 'comoSeJuega.linea' + i;
+      var frase = t(clave, numerosReglas());
+      if (frase === clave) break; // ya no hay más líneas
+      var li = document.createElement('li');
+      li.textContent = frase;
+      lista.appendChild(li);
+    }
+
+    // Si hay partida en curso, su pantalla también se
+    // repinta en el idioma nuevo, sin perder el estado y
+    // sin revelar la elección secreta. Y si el «pasa el
+    // teléfono» está tapando la pantalla, su texto también.
+    if (window.Juego && window.Juego.repintar) window.Juego.repintar();
+    if (window.Pantallas && window.Pantallas.repintar) {
+      window.Pantallas.repintar();
+    }
+  }
+
   // --- Ajustes en pantalla: la pantalla refleja lo que dice
   // Ajustes (la única fuente), nunca al revés.
   function pintarAjustes() {
     var a = window.Ajustes.obtener();
+    $('ajIdioma').value = a.idioma;
     $('ajTema').value = a.tema;
     $('ajSonido').checked = a.sonido;
     $('ajDaltonismo').checked = a.daltonismo;
@@ -60,13 +115,15 @@
     $('menuDificultad').value = a.dificultad;
     $('ajMeta').value = String(a.metaPuntos);
 
-    // Las reglas se bloquean durante la partida; el sonido,
-    // el tema y la ayuda para daltonismo se pueden tocar siempre.
+    // Las reglas se bloquean durante la partida; el idioma,
+    // el sonido, el tema y la ayuda para daltonismo se
+    // pueden tocar siempre.
     $('ajDificultad').disabled = partidaEnCurso;
     $('menuDificultad').disabled = partidaEnCurso;
     $('ajMeta').disabled = partidaEnCurso;
+    $('ajIdioma').disabled = false;
     $('notaBloqueo').textContent = partidaEnCurso
-      ? 'La dificultad y los puntos para ganar están bloqueados mientras hay partida en curso.'
+      ? t('ajustes.notaBloqueo')
       : '';
   }
 
@@ -74,6 +131,13 @@
     var resultado = window.Ajustes.cambiar(clave, valor, partidaEnCurso);
     if (resultado.ok && clave === 'tema') aplicarTema(valor);
     if (resultado.ok && clave === 'daltonismo') aplicarDaltonismo(valor);
+    if (resultado.ok && clave === 'idioma') {
+      // Cambiar de idioma repinta todo al momento, también
+      // en partida. Lo que aún no esté traducido sale en
+      // español (caída al español del motor de idiomas).
+      window.Idiomas.cambiar(valor);
+      pintarTextos();
+    }
     if (resultado.ok && clave === 'sonido' && valor) window.Sonidos.clic();
     pintarAjustes(); // si no se pudo, la pantalla vuelve a lo guardado
   }
@@ -116,21 +180,14 @@
 
   // --- Arranque ---
   function arrancar() {
-    var config = window.CONFIG_JUEGO;
-    document.title = config.titulo;
-    $('tituloJuego').textContent = config.titulo;
-    $('subtituloJuego').textContent = config.subtitulo;
-
-    var lista = $('listaComoSeJuega');
-    config.comoSeJuega.forEach(function (frase) {
-      var li = document.createElement('li');
-      li.textContent = frase;
-      lista.appendChild(li);
-    });
-
+    // Primero los ajustes: de ahí sale el idioma (guardado, o
+    // detectado del teléfono la primera vez) y el tema.
     var ajustes = window.Ajustes.cargar();
+    window.Idiomas.cambiar(ajustes.idioma);
+    window.Idiomas.rellenarSelector($('ajIdioma'));
     aplicarTema(ajustes.tema);
     aplicarDaltonismo(ajustes.daltonismo);
+    pintarTextos();
     pintarAjustes();
     window.Pantallas.mostrar('pantallaMenu');
 
@@ -153,6 +210,7 @@
     // Ajustes: cada control escribe pasando por Ajustes.
     // Ojo: el desplegable de la meta da texto ('5') y el
     // ajuste guarda número (5); por eso el parseInt.
+    $('ajIdioma').onchange = function () { cambiarAjuste('idioma', this.value); };
     $('ajTema').onchange = function () { cambiarAjuste('tema', this.value); };
     $('ajSonido').onchange = function () { cambiarAjuste('sonido', this.checked); };
     $('ajDaltonismo').onchange = function () { cambiarAjuste('daltonismo', this.checked); };

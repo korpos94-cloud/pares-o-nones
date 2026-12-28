@@ -10,12 +10,27 @@
    También están los carteles que se muestran UNA SOLA VEZ
    (como el de fin de mano del dominó): cartelUnaVez() lleva
    la cuenta de los ya enseñados para no repetirlos.
+
+   Los textos salen de src/idiomas/ (Idiomas.t): aquí no se
+   escribe ningún texto suelto para el jugador.
    ============================================================ */
 
 (function () {
   'use strict';
 
   var yaMostrados = {}; // claves de carteles ya enseñados
+  // A quién se le está pasando el teléfono ahora (null si
+  // la pantalla de «pasa el teléfono» no está puesta): sirve
+  // para repintar su texto si cambia el idioma. Puede ser el
+  // nombre ya escrito o una función que lo devuelve, para
+  // que al repintar salga en el idioma nuevo.
+  var pasandoA = null;
+
+  function nombrePasando() {
+    return typeof pasandoA === 'function' ? pasandoA() : pasandoA;
+  }
+
+  function t(clave, parametros) { return window.Idiomas.t(clave, parametros); }
 
   function mostrar(idPantalla) {
     document.querySelectorAll('.pantalla').forEach(function (p) {
@@ -51,21 +66,42 @@
     document.getElementById('cartel').classList.add('oculta');
   }
 
+  // Repinta el cartel de fin si está visible (p. ej. al
+  // cambiar el idioma con el cartel puesto). Si está
+  // escondido no hace nada: no lo vuelve a enseñar.
+  function actualizarCartel(titulo, texto) {
+    var cartel = document.getElementById('cartel');
+    if (cartel.classList.contains('oculta')) return;
+    document.getElementById('cartelTitulo').textContent = titulo;
+    document.getElementById('cartelTexto').textContent = texto;
+  }
+
   // Pantalla de «pasa el teléfono» para el 1 contra 1 local:
   // tapa el tablero entre turno y turno para que el otro
   // jugador no vea lo que no debe. Al tocar, sigue el juego.
   function pasarTelefono(nombreJugador, alContinuar) {
+    pasandoA = nombreJugador;
     document.getElementById('pasarTexto').textContent =
-      'Pasa el teléfono a ' + nombreJugador;
+      t('pasarTelefono.texto', { jugador: nombrePasando() });
     var pantalla = document.getElementById('pasarTelefono');
     pantalla.classList.remove('oculta');
     var btnListo = document.getElementById('btnPasarListo');
     if (btnListo && btnListo.focus) btnListo.focus();
 
     document.getElementById('btnPasarListo').onclick = function () {
+      pasandoA = null;
       pantalla.classList.add('oculta');
       if (alContinuar) alContinuar();
     };
+  }
+
+  // Repinta el «pasa el teléfono» si está puesto (al cambiar
+  // el idioma): mismo jugador, texto en el idioma nuevo, sin
+  // enseñar nada de la elección secreta.
+  function repintar() {
+    if (pasandoA === null) return;
+    document.getElementById('pasarTexto').textContent =
+      t('pasarTelefono.texto', { jugador: nombrePasando() });
   }
 
   window.Pantallas = {
@@ -73,6 +109,8 @@
     cartelUnaVez: cartelUnaVez,
     reiniciarCarteles: reiniciarCarteles,
     cerrarCartel: cerrarCartel,
-    pasarTelefono: pasarTelefono
+    actualizarCartel: actualizarCartel,
+    pasarTelefono: pasarTelefono,
+    repintar: repintar
   };
 })();

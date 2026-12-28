@@ -37,11 +37,19 @@ sirve para comprobar que la base vale también para juegos así.
   los dedos como número y como puntos, la suma contada en el mensaje
   y la mano ganadora señalada. Si tu teléfono pide menos movimiento,
   no hay sacudida de puños y la espera se acorta.
-- **Ajustes guardados**: tema, sonidos, ayuda para daltonismo,
-  volumen, dificultad y puntos para ganar. La dificultad y los
-  puntos se bloquean durante la partida; el sonido, el tema y la
-  ayuda para daltonismo se pueden cambiar siempre, también en
-  mitad de partida desde el botón «Ajustes» de la partida.
+- **Ajustes guardados**: idioma, tema, sonidos, ayuda para
+  daltonismo, volumen, dificultad y puntos para ganar. La
+  dificultad y los puntos se bloquean durante la partida; el
+  idioma, el sonido, el tema y la ayuda para daltonismo se
+  pueden cambiar siempre, también en mitad de partida desde el
+  botón «Ajustes» de la partida, sin perderla ni revelar la
+  elección secreta.
+- **Idiomas**: selector en Ajustes con español, inglés,
+  francés, rumano, portugués e italiano. La primera vez se
+  detecta el idioma del teléfono y luego manda lo guardado.
+  De momento solo el español está relleno; los demás archivos
+  están preparados y lo que falte sale en español (caída al
+  español), sin traducciones a medias.
 - **Accesibilidad**, como en el resto de tus juegos: ayuda para
   daltonismo (símbolos y bordes además de color: ✓ en la mano
   ganadora, ✕ en la perdedora, 🔒 en la elección secreta ya hecha,
@@ -66,8 +74,12 @@ pares-o-nones/
     ├── css/
     │   ├── base.css      De la base común: menú y temas.
     │   └── juego.css     Manos, marcador y animación.
+    ├── idiomas/          Los textos, un archivo por idioma:
+    │                     es.js completo; en, fr, ro, pt e it
+    │                     preparados (caída al español).
     └── js/
-        ├── config.js     Nombre del juego y «Cómo se juega».
+        ├── config.js     Identidad y reglas como configuración.
+        ├── idiomas.js    El motor de idiomas de la base común.
         ├── logica.js     ⭐ Las reglas puras, sin pantalla.
         ├── juego.js      Rondas, marcador y toques en pantalla.
         ├── ajustes.js    De la base común, con un ajuste nuevo (abajo).
@@ -91,6 +103,18 @@ El único cambio en archivos de la base es el ajuste nuevo
 válidos, regla bloqueada en partida) con su fila en `index.html` y
 su conexión en `app.js`. Así se añade cualquier ajuste nuevo a un
 juego de la base.
+
+Las **reglas como configuración** viven en `config.js`
+(`reglas.…`): qué ajustes se bloquean en partida, los dedos
+mínimo y máximo (0 a 5), las metas de puntos (3, 5 y 10; 5 de
+fábrica), cuánto usa la máquina su memoria en cada nivel y las
+esperas de la revelación. `logica.js`, `ajustes.js` y `juego.js`
+leen esos números de ahí: cambiar una regla es tocar un solo
+sitio, y las frases de «Cómo se juega» enseñan los números
+nuevos solas. Los **textos** viven en `src/idiomas/`: el resto
+del juego los pide por clave (`Idiomas.t('menu.ajustes')`) y
+nunca los escribe sueltos; en `index.html` cada elemento lleva
+su marca `data-i18n` con la clave.
 
 Dos detalles que garantizan que la máquina no hace trampa: cuando
 canta ella, sus dedos se deciden **antes** de que elijas los tuyos y
