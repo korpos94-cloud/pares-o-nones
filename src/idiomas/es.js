@@ -27,6 +27,7 @@ window.IDIOMAS_JUEGO.es = {
   textos: {
     // Nombre e identidad del juego
     'juego.titulo': 'Pares o nones',
+    'version.etiqueta': 'Versión {numero}',
     'juego.subtitulo': 'Canta pares o nones, saca tus dedos y a ver qué suma sale. Contra la máquina o contra alguien en el mismo teléfono.',
     'juego.descripcion': 'Pares o nones: contra la máquina o 1 contra 1 local, gratis y sin conexión',
 
